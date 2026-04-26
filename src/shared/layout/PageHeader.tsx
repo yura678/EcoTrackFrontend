@@ -1,0 +1,17 @@
+import type { ReactNode } from 'react'
+
+interface Props {
+  readonly title: string
+  readonly description?: ReactNode
+  readonly actions?: ReactNode
+}
+
+export const PageHeader = ({ title, description, actions }: Props) => (
+  <div className="flex items-start justify-between gap-4 mb-6">
+    <div>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {description ? <p className="text-sm text-muted-foreground mt-1">{description}</p> : null}
+    </div>
+    {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+  </div>
+)
