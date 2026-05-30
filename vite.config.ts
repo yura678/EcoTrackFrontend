@@ -28,4 +28,28 @@ export default defineConfig({
       '@stores': path.resolve(__dirname, './src/stores'),
     },
   },
+  // Every page is React.lazy'd, so on a cold dev start the first visit to each route pays for an
+  // on-demand transform (the React Compiler Babel pass runs per file) plus first-time dep
+  // pre-bundling. Warm the route graph in the background at server start so navigation is snappy.
+  server: {
+    warmup: {
+      clientFiles: [
+        './src/app/router/routes.tsx',
+        './src/app/router/layouts/*.tsx',
+        './src/features/**/pages/*.tsx',
+      ],
+    },
+  },
+  optimizeDeps: {
+    // Heavy libs that live only inside lazy pages — without this Vite discovers them mid-session
+    // on first navigation and triggers a "new dependencies optimized, reloading" full-page stall.
+    include: [
+      'leaflet',
+      'react-leaflet',
+      'react-leaflet-cluster',
+      'leaflet.heat',
+      'recharts',
+      '@microsoft/signalr',
+    ],
+  },
 })
