@@ -36,7 +36,7 @@ export const EnterpriseSwitcher = () => {
       // on `undefined`, and invalidate alone would briefly flash A's data while B's
       // refetch is in flight.
       container.tokenStorage.setAccessToken(session.token.token, session.token.expiresAt)
-      container.tokenStorage.setRefreshToken(session.token.refreshToken)
+      container.tokenStorage.markPersistedSession()
       useSessionStore.getState().setSession(session.token, session.profile)
       void qc.resetQueries()
       setOpen(false)

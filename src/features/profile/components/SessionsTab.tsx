@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { LogOut, Trash2 } from 'lucide-react'
-import { useUseCase, container } from '@app/di/container'
+import { useUseCase } from '@app/di/container'
 import { Result as R } from '@domain/shared/result'
 import type { Id } from '@domain/shared'
 import type { SessionInfo } from '@domain/auth'
 import { Button } from '@/shared/ui/button'
-import { Badge } from '@/shared/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { DataTable, type ColumnDef } from '@/shared/tables/DataTable'
 import { ConfirmDialog } from '@/shared/feedback/ConfirmDialog'
@@ -27,18 +26,13 @@ export const SessionsTab = () => {
   const [toRevoke, setToRevoke] = useState<SessionInfo | null>(null)
   const [confirmAll, setConfirmAll] = useState(false)
 
-  const currentRefreshToken = container.tokenStorage.getRefreshToken()
-
+  // The refresh token is an httpOnly cookie now, so the client can no longer identify "this
+  // device" by matching the stored token against a session id. The list + revoke still work.
   const columns: readonly ColumnDef<SessionInfo>[] = [
     {
       key: 'enterprise',
       header: 'Enterprise',
-      cell: (s) => (
-        <div className="flex items-center gap-2">
-          <span>{s.enterpriseName ?? '—'}</span>
-          {s.id === currentRefreshToken ? <Badge variant="secondary">This device</Badge> : null}
-        </div>
-      ),
+      cell: (s) => s.enterpriseName ?? '—',
     },
     {
       key: 'createdAt',

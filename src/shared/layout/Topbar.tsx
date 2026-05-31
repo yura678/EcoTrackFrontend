@@ -36,8 +36,9 @@ export const Topbar = () => {
   const logoutMutation = useMutation({
     mutationFn: async () => logout(),
     onSettled: () => {
-      // tokenStorage.clear() resets the session store AND wipes the refresh token.
-      // Then drop every React Query cache so the next login starts clean.
+      // tokenStorage.clear() resets the session store AND drops the session hint (the refresh
+      // cookie itself is cleared server-side by /auth/logout). Then drop every React Query
+      // cache so the next login starts clean.
       container.tokenStorage.clear()
       qc.clear()
       navigate('/login', { replace: true })

@@ -3,8 +3,7 @@ import type { Id } from '@domain/shared'
 export interface AccessToken {
   readonly token: string
   readonly expiresAt: Date
-  readonly refreshToken: string
-  readonly refreshExpiresAt: Date
+  // The refresh token is no longer surfaced to the client — it lives only in an httpOnly cookie.
 }
 
 export interface MembershipInfo {

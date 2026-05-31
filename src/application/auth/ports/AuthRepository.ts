@@ -40,15 +40,14 @@ export interface ResetPasswordInput {
   readonly newPassword: string
 }
 
-export interface RefreshInput {
-  readonly refreshToken: string
-}
-
 export interface AuthRepository {
   loginPassword(input: PasswordLoginInput): Promise<Result<AuthSession>>
   requestLoginCode(input: RequestCodeInput): Promise<Result<void>>
   verifyLoginCode(input: VerifyCodeInput): Promise<Result<AuthSession>>
-  refresh(input: RefreshInput): Promise<Result<AuthSession>>
+  // Refresh token rides in an httpOnly cookie — no input. Seed the antiforgery token via csrf() first.
+  refresh(): Promise<Result<AuthSession>>
+  // Seeds the antiforgery cookie pair so the next cookie-authenticated /auth/refresh passes CSRF.
+  csrf(): Promise<Result<void>>
   logout(): Promise<Result<void>>
   registerEnterprise(input: RegisterEnterpriseInput): Promise<Result<void>>
   registerByInvitation(input: RegisterByInvitationInput): Promise<Result<void>>

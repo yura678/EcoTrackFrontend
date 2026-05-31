@@ -4,7 +4,6 @@ import type {
   RegisterByInvitationInput,
   RegisterEnterpriseInput,
   RequestCodeInput,
-  RefreshInput,
   ResetPasswordInput,
   VerifyCodeInput,
 } from '@application/auth/ports/AuthRepository'
@@ -33,8 +32,17 @@ export const authRepository: AuthRepository = {
     return r.ok ? Ok(toAuthSession(r.value)) : r
   },
 
-  async refresh(input: RefreshInput) {
-    const res = await http.post<AuthSessionDto>('/auth/refresh', input)
+  async csrf() {
+    // Seeds the antiforgery cookie pair (httpOnly secret + readable XSRF-TOKEN). Call before
+    // the first cookie-authenticated /auth/refresh on cold start.
+    const res = await http.get('/auth/csrf')
+    return unwrap<void>(res)
+  },
+
+  async refresh() {
+    // No body — the refresh token is an httpOnly cookie; withCredentials + X-XSRF-TOKEN are
+    // attached by the axios client interceptors.
+    const res = await http.post<AuthSessionDto>('/auth/refresh')
     const r = unwrap<AuthSessionDto>(res)
     return r.ok ? Ok(toAuthSession(r.value)) : r
   },

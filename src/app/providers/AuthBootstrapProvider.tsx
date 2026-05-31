@@ -3,9 +3,11 @@ import { container } from '@app/di/container'
 import { useSessionStore } from '@stores/session.store'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-// Cold-start hydration. The backend now bundles the profile into /auth/refresh, so a single
-// roundtrip recovers the full session. If there's no refresh token in storage we land in
-// 'unauthenticated' immediately and the router shows the public routes.
+// Cold-start hydration. The refresh token is an httpOnly cookie now, so we can't read it from
+// JS — instead we keep a non-sensitive hint that a session existed. With the hint present we
+// seed the antiforgery token (GET /auth/csrf) then refresh using the cookie; the backend bundles
+// the profile into /auth/refresh so a single roundtrip recovers the full session. No hint → we
+// land in 'unauthenticated' immediately and make no requests.
 //
 // Every failure mode MUST land us in 'unauthenticated' — leaving the store in 'loading'
 // would freeze the whole UI on the bootstrap skeleton forever. The repo signature returns
@@ -13,13 +15,13 @@ import { Skeleton } from '@/shared/ui/skeleton'
 // the await below can throw too — hence the outer try/catch.
 const bootstrap = async () => {
   try {
-    const refreshToken = container.tokenStorage.getRefreshToken()
-    if (!refreshToken) {
+    if (!container.tokenStorage.hasPersistedSession()) {
       useSessionStore.getState().setStatus('unauthenticated')
       return
     }
 
-    const result = await container.authRepository.refresh({ refreshToken })
+    await container.authRepository.csrf()
+    const result = await container.authRepository.refresh()
     if (!result.ok) {
       container.tokenStorage.clear()
       useSessionStore.getState().setStatus('unauthenticated')
@@ -28,10 +30,10 @@ const bootstrap = async () => {
 
     const { token, profile } = result.value
     container.tokenStorage.setAccessToken(token.token, token.expiresAt)
-    container.tokenStorage.setRefreshToken(token.refreshToken)
+    container.tokenStorage.markPersistedSession()
     useSessionStore.getState().setSession(token, profile)
   } catch {
-    // Network down, refresh token rejected, backend 5xx — any failure means we couldn't
+    // Network down, refresh cookie rejected/expired, backend 5xx — any failure means we couldn't
     // recover a session, so unauthenticate and let the user log in fresh.
     container.tokenStorage.clear()
     useSessionStore.getState().setStatus('unauthenticated')

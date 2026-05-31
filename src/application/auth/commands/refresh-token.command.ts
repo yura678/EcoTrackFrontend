@@ -1,6 +1,4 @@
-import type { AuthRepository, RefreshInput } from '../ports/AuthRepository'
+import type { AuthRepository } from '../ports/AuthRepository'
 
-export const refreshTokenCommand =
-  (repo: AuthRepository) =>
-  (input: RefreshInput) =>
-    repo.refresh(input)
+// Refresh token rides in an httpOnly cookie now, so the command takes no input.
+export const refreshTokenCommand = (repo: AuthRepository) => () => repo.refresh()

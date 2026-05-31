@@ -4,10 +4,9 @@ import { tokenStorage } from '@infrastructure/storage/in-memory-token.storage'
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean; _skipRefresh?: boolean }
 
 interface RefreshOptions {
-  // Receives the current refresh token; returns the new access token (string) on success.
-  // The implementation is responsible for updating the session store + token storage with
-  // whatever shape the backend returned (e.g. AuthSession with bundled profile).
-  refresh: (refreshToken: string) => Promise<string | null>
+  // Returns the new access token (string) on success, or null on failure. The refresh token
+  // rides in an httpOnly cookie, so nothing is passed in here.
+  refresh: () => Promise<string | null>
   onAuthFail: () => void
   isAuthEndpoint: (url: string) => boolean
 }
@@ -28,8 +27,8 @@ export const installRefreshOn401 = (client: AxiosInstance, opts: RefreshOptions)
         return Promise.reject(error)
       }
 
-      const refreshToken = tokenStorage.getRefreshToken()
-      if (!refreshToken) {
+      // No prior session → don't attempt a cookie refresh that would just 401 anyway.
+      if (!tokenStorage.hasPersistedSession()) {
         opts.onAuthFail()
         return Promise.reject(error)
       }
@@ -38,7 +37,7 @@ export const installRefreshOn401 = (client: AxiosInstance, opts: RefreshOptions)
 
       inFlight ??= (async () => {
         try {
-          const newToken = await opts.refresh(refreshToken)
+          const newToken = await opts.refresh()
           if (!newToken) {
             opts.onAuthFail()
             return null

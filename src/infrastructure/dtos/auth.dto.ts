@@ -1,8 +1,8 @@
 export interface AccessTokenDto {
   readonly access_token: string
-  readonly refresh_token: string
   readonly token_type: string
   readonly expires_in: number
+  // refresh_token is intentionally omitted — the backend delivers it via an httpOnly cookie.
 }
 
 export interface MembershipInfoDto {

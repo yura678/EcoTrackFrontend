@@ -10,11 +10,6 @@ import type {
 export const toAccessToken = (dto: AccessTokenDto): AccessToken => ({
   token: dto.access_token,
   expiresAt: new Date(Date.now() + (dto.expires_in ?? 0) * 1000),
-  refreshToken: dto.refresh_token,
-  // Refresh expiry isn't surfaced by the backend response — JWT issuance gives the access
-  // token a short life and the refresh token a long one (14 days by default). We don't act
-  // on this client-side beyond bookkeeping, so a 30-day upper bound is a safe overestimate.
-  refreshExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
 })
 
 export const toMembershipInfo = (dto: MembershipInfoDto): MembershipInfo => ({

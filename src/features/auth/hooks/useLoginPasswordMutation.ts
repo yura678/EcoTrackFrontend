@@ -18,7 +18,7 @@ export const useLoginPasswordMutation = (redirectTo: string = '/dashboard') => {
     },
     onSuccess: (session) => {
       container.tokenStorage.setAccessToken(session.token.token, session.token.expiresAt)
-      container.tokenStorage.setRefreshToken(session.token.refreshToken)
+      container.tokenStorage.markPersistedSession()
       useSessionStore.getState().setSession(session.token, session.profile)
       qc.invalidateQueries()
       // SuperAdmin has no enterprise context, so deep-link / dashboard targets would hit
