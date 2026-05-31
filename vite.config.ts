@@ -3,7 +3,6 @@ import path from 'node:path'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
-import basicSsl from '@vitejs/plugin-basic-ssl'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -16,10 +15,6 @@ export default defineConfig({
     // by the compiler rather than miscompiled.
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
-    // Serve the dev server over HTTPS (self-signed) so it's schemeful same-site with the HTTPS
-    // API — required for the SameSite=Lax refresh cookie to be sent on the cross-origin /auth
-    // calls. Accept the one-time browser cert warning for https://localhost:5173.
-    basicSsl(),
   ],
   resolve: {
     alias: {
