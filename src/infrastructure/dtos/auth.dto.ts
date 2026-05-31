@@ -32,6 +32,10 @@ export interface AuthSessionDto {
   readonly profile: MyProfileInfoDto
 }
 
+export interface CsrfTokenDto {
+  readonly csrfToken: string
+}
+
 export interface UserCreateCommandResultDto {
   readonly userId: string
   readonly emailConfirmationRequired: boolean

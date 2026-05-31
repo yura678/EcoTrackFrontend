@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { container } from '@app/di/container'
 import { useSessionStore } from '@stores/session.store'
+import { startProactiveRefresh } from '@infrastructure/http/proactive-refresh'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 // Cold-start hydration. The refresh token is an httpOnly cookie now, so we can't read it from
@@ -47,6 +48,9 @@ export const AuthBootstrapProvider = ({ children }: { children: ReactNode }) => 
   useEffect(() => {
     if (ran.current) return
     ran.current = true
+    // Start watching for token expiry before bootstrap hydrates the session, so the first
+    // refresh it issues schedules the next proactive one.
+    startProactiveRefresh()
     void bootstrap()
   }, [])
 

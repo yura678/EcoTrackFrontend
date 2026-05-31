@@ -4,16 +4,15 @@ import { tokenStorage } from '@infrastructure/storage/in-memory-token.storage'
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean; _skipRefresh?: boolean }
 
 interface RefreshOptions {
-  // Returns the new access token (string) on success, or null on failure. The refresh token
-  // rides in an httpOnly cookie, so nothing is passed in here.
+  // Returns the new access token (string) on success, or null on failure. The refresh token rides
+  // in an httpOnly cookie, so nothing is passed in. The implementation owns its own single-flight,
+  // so a burst of 401s collapses into one refresh round-trip.
   refresh: () => Promise<string | null>
   onAuthFail: () => void
   isAuthEndpoint: (url: string) => boolean
 }
 
 export const installRefreshOn401 = (client: AxiosInstance, opts: RefreshOptions) => {
-  let inFlight: Promise<string | null> | null = null
-
   client.interceptors.response.use(
     (r) => r,
     async (error: AxiosError) => {
@@ -35,25 +34,14 @@ export const installRefreshOn401 = (client: AxiosInstance, opts: RefreshOptions)
 
       config._retry = true
 
-      inFlight ??= (async () => {
-        try {
-          const newToken = await opts.refresh()
-          if (!newToken) {
-            opts.onAuthFail()
-            return null
-          }
-          return newToken
-        } catch {
-          opts.onAuthFail()
-          return null
-        } finally {
-          inFlight = null
-        }
-      })()
+      const newToken = await opts.refresh()
+      if (!newToken) {
+        opts.onAuthFail()
+        return Promise.reject(error)
+      }
 
-      const newToken = await inFlight
-      if (!newToken) return Promise.reject(error)
-
+      // Replay with the fresh token. The request interceptor re-attaches it too, but set it
+      // explicitly so the retried config is correct regardless of interceptor ordering.
       if (config.headers) config.headers.set('Authorization', `Bearer ${newToken}`)
       return client.request(config)
     },

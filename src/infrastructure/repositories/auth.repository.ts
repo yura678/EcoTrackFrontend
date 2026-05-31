@@ -10,9 +10,10 @@ import type {
 import type { Id } from '@domain/shared'
 import { Ok } from '@domain/shared/result'
 import { http } from '@infrastructure/http/axios-client'
+import { setCsrfToken } from '@infrastructure/http/xsrf'
 import { unwrap } from '@infrastructure/http/unwrap-result'
 import { toAuthSession, toMembershipInfo } from '@infrastructure/mappers/auth.mapper'
-import type { AuthSessionDto, MembershipInfoDto } from '@infrastructure/dtos/auth.dto'
+import type { AuthSessionDto, CsrfTokenDto, MembershipInfoDto } from '@infrastructure/dtos/auth.dto'
 
 export const authRepository: AuthRepository = {
   async loginPassword(input: PasswordLoginInput) {
@@ -33,10 +34,15 @@ export const authRepository: AuthRepository = {
   },
 
   async csrf() {
-    // Seeds the antiforgery cookie pair (httpOnly secret + readable XSRF-TOKEN). Call before
-    // the first cookie-authenticated /auth/refresh on cold start.
-    const res = await http.get('/auth/csrf')
-    return unwrap<void>(res)
+    // Seeds the antiforgery cookie pair (httpOnly secret + readable XSRF-TOKEN) AND returns the
+    // request token in the body. We stash it in memory so it works cross-origin, where the readable
+    // cookie isn't visible to the SPA's domain. Call before the first /auth/refresh on cold start.
+    const res = await http.get<CsrfTokenDto>('/auth/csrf')
+    const r = unwrap<CsrfTokenDto>(res)
+    // Guard the token read: if the body lacks it we keep the existing (cookie) token rather than
+    // throwing and breaking bootstrap — getCsrfToken() falls back to the readable cookie.
+    if (r.ok && r.value?.csrfToken) setCsrfToken(r.value.csrfToken)
+    return r.ok ? Ok(undefined) : r
   },
 
   async refresh() {
